@@ -49,6 +49,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-calendar-event: light-dark(#316d5e, #89b199);
+  --color-calendar-interview: #918875;
+  --color-calendar-planning: #6b7e95;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

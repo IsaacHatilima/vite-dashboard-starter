@@ -3,6 +3,7 @@ import { Fragment } from "react"
 import { SearchIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { useSidebar } from "@/components/ui/sidebar"
 import {
   Tooltip,
   TooltipContent,
@@ -38,9 +39,10 @@ export function SectionRail({
   onHover,
   onSettingsNavigate,
 }: SectionRailProps) {
+  const { isMobile } = useSidebar()
   return (
-    <div className="flex w-(--sidebar-width-icon) shrink-0 flex-col items-center py-2">
-      <Tooltip disabled={searchOpen}>
+    <div className="flex w-(--sidebar-width-icon) shrink-0 flex-col items-center py-2 max-md:w-12">
+      <Tooltip disabled={searchOpen || isMobile}>
         <TooltipTrigger
           render={
             <Button
@@ -74,7 +76,7 @@ export function SectionRail({
               {/* Collapsed, the floating card names the section, so the
                   tooltip is off entirely (an invisible open tooltip would
                   eat Escape). */}
-              <Tooltip disabled={collapsed}>
+              <Tooltip disabled={collapsed || isMobile}>
                 <TooltipTrigger
                   render={
                     <Button

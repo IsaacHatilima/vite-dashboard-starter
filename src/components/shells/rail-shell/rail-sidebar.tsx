@@ -6,6 +6,8 @@ import {
   settingsNavigation,
   type NavSection,
 } from "@/config/navigation"
+import CalendarOverview from "@/features/dashboard/components/CalendarOverview"
+import { createCalendar } from "@/features/dashboard/schedule"
 import { useActiveNavigation } from "../shared/active-navigation"
 import { ShellCommand } from "../shared/shell-command"
 import { useCloseMobileSidebarOnNavigate } from "../shared/sidebar-state"
@@ -21,6 +23,11 @@ export function RailSidebar() {
   useCloseMobileSidebarOnNavigate()
   const { open, setOpen, isMobile, setOpenMobile } = useSidebar()
   const [searchOpen, setSearchOpen] = useState(false)
+  // The docked and floating panels mount separately but share one schedule.
+  const [calendar, setCalendar] = useState(createCalendar)
+  const overview = (
+    <CalendarOverview calendar={calendar} onChange={setCalendar} />
+  )
   // Phones use a drawer, which has no collapsed state.
   const collapsed = !open && !isMobile
   const rowRef = useRef<HTMLDivElement>(null)
@@ -97,7 +104,11 @@ export function RailSidebar() {
 
   return (
     <>
-      <Sidebar collapsible="icon" className="overflow-hidden">
+      <Sidebar
+        collapsible="icon"
+        className="overflow-hidden"
+        mobileClassName="max-w-full data-[side=left]:w-90"
+      >
         {/* The icon rail has its own surface; the navigation panel shares
             the body colour, with rounded corners and a soft shadow. */}
         <div
@@ -139,6 +150,7 @@ export function RailSidebar() {
           {!collapsed && (
             <SectionPanel
               section={selected}
+              calendar={overview}
               className="flex-1 rounded-l-2xl bg-sidebar-panel shadow-(--sidebar-panel-shadow)"
               onToggle={() => {
                 peek.close()
@@ -169,6 +181,7 @@ export function RailSidebar() {
         >
           <SectionPanel
             section={peekSection}
+            calendar={overview}
             className="h-full rounded-xl bg-sidebar-panel-floating text-popover-foreground shadow-lg ring-1 ring-border dark:ring-foreground/5"
             onToggle={() => {
               setSelected(peekSection)

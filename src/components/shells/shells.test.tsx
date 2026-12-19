@@ -184,6 +184,104 @@ describe("RailShell", () => {
   const panel = (section: string) =>
     screen.getByRole("navigation", { name: `${section} pages` })
 
+  describe("Dashboard calendar", () => {
+    beforeEach(() => {
+      vi.setSystemTime(new Date(2026, 5, 18, 12))
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("browses months without moving the selected day or its agenda", async () => {
+      vi.setSystemTime(new Date(2026, 11, 19, 12))
+      const { user } = renderShell(RailShell, "/dashboard")
+      const calendar = within(
+        screen.getByRole("region", { name: "Calendar overview" })
+      )
+      const button = (name: string | RegExp) =>
+        calendar.getByRole("button", { name })
+
+      await user.click(button("Next month"))
+      expect(calendar.getByRole("grid", { name: "January 2027" })).toBeVisible()
+      expect(calendar.queryByRole("gridcell", { selected: true })).toBeNull()
+      expect(calendar.getByText("Sat, Dec 19")).toBeVisible()
+      expect(calendar.getByText("Weekly planning")).toBeVisible()
+
+      await user.click(button("Previous month"))
+      expect(button(/December 19th.*selected/)).toBeVisible()
+
+      await user.click(button(/December 31st/))
+      await user.keyboard("{PageDown}")
+      expect(calendar.getByRole("grid", { name: "January 2027" })).toBeVisible()
+      expect(calendar.queryByRole("gridcell", { selected: true })).toBeNull()
+      expect(calendar.getByText("Thu, Dec 31")).toBeVisible()
+
+      await user.click(button(/January 12th/))
+      expect(button(/January 12th.*selected/)).toBeVisible()
+      expect(calendar.getByText("Tue, Jan 12")).toBeVisible()
+    })
+
+    it("follows the selected date and supports keyboard selection and Today", async () => {
+      const { user, router } = renderShell(RailShell, "/dashboard")
+      const overview = screen.getByRole("region", { name: "Calendar overview" })
+      expect(panel("Dashboard")).toAppearBefore(overview)
+      const calendar = within(overview)
+      const button = (name: string | RegExp) =>
+        calendar.getByRole("button", { name })
+
+      const month = calendar.getByRole("grid", { name: "June 2026" })
+      expect(within(month).getAllByRole("button")[0]).toHaveAccessibleName(
+        /^Monday, June 1st/
+      )
+      expect(button("My schedule (3)")).toHaveAttribute("aria-pressed", "true")
+      expect(calendar.getByText("Weekly planning")).toBeVisible()
+
+      await user.click(button(/June 19th.*has events/))
+      expect(button("My schedule (1)")).toBeVisible()
+      expect(calendar.getByText("Design review")).toBeVisible()
+      await user.keyboard("{ArrowRight}{Enter}")
+      expect(button(/June 20th.*selected/)).toHaveFocus()
+      expect(calendar.getByText("No events scheduled")).toBeVisible()
+
+      await user.click(button("Next month"))
+      expect(calendar.getByRole("grid", { name: "July 2026" })).toBeVisible()
+      await user.click(button("Today"))
+      expect(button(/Today, .*June 18th.*selected/)).toBeVisible()
+      expect(button("My schedule (3)")).toBeVisible()
+      expect(router.state.location.pathname).toBe("/dashboard")
+    })
+
+    it("keeps a new event across sections and the floating panel", async () => {
+      const { user } = renderShell(RailShell, "/dashboard")
+      const button = (name: string | RegExp) =>
+        screen.getByRole("button", { name })
+
+      await user.click(button(/June 20th/))
+      await user.click(button("New event"))
+      await user.type(screen.getByLabelText("Title"), "Team coffee")
+      await user.click(button("Add event"))
+      expect(screen.getByText("Team coffee")).toBeVisible()
+      await user.click(button("Availability"))
+      expect(screen.getByText("09:00 – 10:00")).toBeVisible()
+      expect(screen.getByText("10:30 – 17:00")).toBeVisible()
+      await user.click(button("Booking links (6)"))
+      expect(screen.getByText("Sample links")).toBeVisible()
+
+      await user.click(button("Team"))
+      expect(screen.queryByRole("grid")).not.toBeInTheDocument()
+      await collapse(user)
+      await user.click(button("Dashboard"))
+      expect(button(/June 20th.*selected.*has events/)).toBeVisible()
+      expect(screen.getByText("Team coffee")).toBeVisible()
+      await user.click(button("Toggle sidebar"))
+      expect(screen.getByText("Team coffee")).toBeVisible()
+      expect(
+        within(panel("Dashboard")).getByRole("link", { name: "Overview" })
+      ).toBeVisible()
+    })
+  })
+
   it("switches the panel from the rail without navigating", async () => {
     const { router, user } = renderShell(RailShell, "/dashboard")
 
